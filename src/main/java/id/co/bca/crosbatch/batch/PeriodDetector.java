@@ -50,25 +50,16 @@ public class PeriodDetector {
      *         or there are input files but none of them has TGL_DATA
      */
     public Optional<YearMonth> detect() {
-        if (locator.fileNamesContainPeriod()) {
-            return Optional.empty();
-        }
         Map<String, YearMonth> periods = new LinkedHashMap<>();
-        int inputFiles = 0;
         for (CrosBatchProperties.FileConfig file : props.getFiles()) {
             if (!file.isEnabled()) {
                 continue;
             }
-            Path path = locator.inputFile(file, "");
-            if (Files.isRegularFile(path)) {
-                inputFiles++;
+            Optional<Path> found = locator.findInputFile(file);
+            if (found.isPresent()) {
+                Path path = found.get();
                 firstTglData(path).ifPresent(ym -> periods.put(path.getFileName().toString(), ym));
             }
-        }
-        if (inputFiles > 0 && periods.isEmpty()) {
-            // e.g. only REGION_DIM / BRANCH_DIM / NPL left: guessing the month could load them under the wrong period.
-            throw new IllegalArgumentException("cannot determine the period: none of the input files has TGL_DATA."
-                    + " Give the period explicitly (crosbatch.period / API body)");
         }
         if (periods.values().stream().distinct().count() > 1) {
             StringBuilder sb = new StringBuilder();

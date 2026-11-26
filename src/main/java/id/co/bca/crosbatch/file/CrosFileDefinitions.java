@@ -59,10 +59,10 @@ public class CrosFileDefinitions {
     static MasterDebitur masterDebitur(Row r) {
         MasterDebitur e = new MasterDebitur();
         e.setTglData(r.date("TGL_DATA"));
-        e.setCustLnCurrKey(r.lng("CUST_LN_CURR_KEY"));
-        e.setCollectKey(r.lng("COLLECT_KEY"));
-        e.setAcctRegionKey(r.lng("ACCT_REGION_KEY"));
-        e.setAcctKcuKey(r.lng("ACCT_KCU_KEY"));
+        e.setCustLnCurrKey(r.integer("CUST_LN_CURR_KEY"));
+        e.setCollectKey(r.integer("COLLECT_KEY"));
+        e.setAcctRegionKey(r.integer("ACCT_REGION_KEY"));
+        e.setAcctKcuKey(r.integer("ACCT_KCU_KEY"));
         e.setCin(r.str("CIN"));
         e.setNamaDebitur(r.str("NAMA_DEBITUR"));
         e.setTglMenjadiNasabah(r.date("TGL_MENJADI_NASABAH"));
@@ -83,9 +83,9 @@ public class CrosFileDefinitions {
     static JaminanDebitur jaminanDebitur(Row r) {
         JaminanDebitur e = new JaminanDebitur();
         e.setTglData(r.date("TGL_DATA"));
-        e.setCustLnCurrKey(r.lng("CUST_LN_CURR_KEY"));
-        e.setCollCurrKey(r.lng("COLL_CURR_KEY"));
-        e.setCollCurrencyKey(r.lng("COLL_CURRENCY_KEY"));
+        e.setCustLnCurrKey(r.integer("CUST_LN_CURR_KEY"));
+        e.setCollCurrKey(r.integer("COLL_CURR_KEY"));
+        e.setCollCurrencyKey(r.integer("COLL_CURRENCY_KEY"));
         e.setNoCollateral(r.str("NO_COLLATERAL"));
         e.setTipeJaminan(r.str("TIPE_JAMINAN"));
         e.setMataUang(r.str("MATA_UANG"));
@@ -105,22 +105,22 @@ public class CrosFileDefinitions {
 
     static MasterPinjaman masterPinjaman(Row r) {
         MasterPinjaman e = new MasterPinjaman();
-        e.setTglData(r.date("TGL_DATA"));
-        e.setCustLnCurrKey(r.lng("CUST_LN_CURR_KEY"));
-        e.setAcctLnCurrKey(r.lng("ACCT_LN_CURR_KEY"));
-        e.setCommCurrKey(r.lng("COMM_CURR_KEY"));
-        e.setLnCurrKey(r.lng("LN_CURR_KEY"));
-        e.setProductSubTypeKey(r.lng("PRODUCT_SUB_TYPE_KEY"));
-        e.setFacLnSegKey(r.lng("FAC_LN_SEG_KEY"));
-        e.setCollectKey(r.lng("COLLECT_KEY"));
-        e.setAcctRegionKey(r.lng("ACCT_REGION_KEY"));
-        e.setAcctKcuKey(r.lng("ACCT_KCU_KEY"));
+        e.setTglData(r.dateTime("TGL_DATA"));
+        e.setCustLnCurrKey(r.integer("CUST_LN_CURR_KEY"));
+        e.setAcctLnCurrKey(r.integer("ACCT_LN_CURR_KEY"));
+        e.setCommCurrKey(r.integer("COMM_CURR_KEY"));
+        e.setLnCurrKey(r.integer("LN_CURR_KEY"));
+        e.setProductSubTypeKey(r.integer("PRODUCT_SUB_TYPE_KEY"));
+        e.setFacLnSegKey(r.integer("FAC_LN_SEG_KEY"));
+        e.setCollectKey(r.integer("COLLECT_KEY"));
+        e.setAcctRegionKey(r.integer("ACCT_REGION_KEY"));
+        e.setAcctKcuKey(r.integer("ACCT_KCU_KEY"));
         e.setKodeKanwil(r.str("KODE_KANWIL"));
         e.setKodeKcu(r.str("KODE_KCU"));
         e.setNoRekeningPinjaman(r.str("NO_REKENING_PINJAMAN"));
         e.setNoPinjaman(r.str("NO_PINJAMAN"));
-        e.setTglBukaPinjaman(r.date("TGL_BUKA_PINJAMAN"));
-        e.setTglTutupPinjaman(r.date("TGL_TUTUP_PINJAMAN"));
+        e.setTglBukaPinjaman(r.dateTime("TGL_BUKA_PINJAMAN"));
+        e.setTglTutupPinjaman(r.dateTime("TGL_TUTUP_PINJAMAN"));
         e.setKategoriKredit(r.str("KATEGORI_KREDIT"));
         e.setTipeProduk(r.str("TIPE_PRODUK"));
         e.setKodeProduk(r.str("KODE_PRODUK"));
@@ -138,14 +138,14 @@ public class CrosFileDefinitions {
         e.setBungaIdrHb(r.dec("BUNGA_IDR_HB"));
         e.setDendaOcurHb(r.dec("DENDA_OCUR_HB"));
         e.setDendaIdrHb(r.dec("DENDA_IDR_HB"));
-        e.setTglHb(r.date("TGL_HB"));
+        e.setTglHb(r.dateTime("TGL_HB"));
         e.setBalanceOcurHt(r.dec("BALANCE_OCUR_HT"));
         e.setBalanceIdrHt(r.dec("BALANCE_IDR_HT"));
         e.setBungaOcurHt(r.dec("BUNGA_OCUR_HT"));
         e.setBungaIdrHt(r.dec("BUNGA_IDR_HT"));
         e.setDendaOcurHt(r.dec("DENDA_OCUR_HT"));
         e.setDendaIdrHt(r.dec("DENDA_IDR_HT"));
-        e.setTglHt(r.date("TGL_HT"));
+        e.setTglHt(r.dateTime("TGL_HT"));
         e.setHariTunggakan(r.integer("HARI_TUNGGAKAN"));
         e.setIsRestrukturisasi(r.integer("IS_RESTRUKTURISASI"));
         e.setKodeRestrukturisasi(r.str("KODE_RESTRUKTURISASI"));
@@ -155,21 +155,21 @@ public class CrosFileDefinitions {
 
     static MasterKomitmen masterKomitmen(Row r) {
         MasterKomitmen e = new MasterKomitmen();
-        e.setTglData(r.date("TGL_DATA"));
-        e.setCustLnCurrKey(r.lng("CUST_LN_CURR_KEY"));
-        e.setAcctLnCurrKey(r.lng("ACCT_LN_CURR_KEY"));
-        e.setCommCurrKey(r.lng("COMM_CURR_KEY"));
-        e.setProductSubTypeKey(r.lng("PRODUCT_SUB_TYPE_KEY"));
-        e.setFacLnSegKey(r.lng("FAC_LN_SEG_KEY"));
-        e.setCollectKey(r.lng("COLLECT_KEY"));
-        e.setAcctRegionKey(r.lng("ACCT_REGION_KEY"));
-        e.setAcctKcuKey(r.lng("ACCT_KCU_KEY"));
+        e.setTglData(r.dateTime("TGL_DATA"));
+        e.setCustLnCurrKey(r.integer("CUST_LN_CURR_KEY"));
+        e.setAcctLnCurrKey(r.integer("ACCT_LN_CURR_KEY"));
+        e.setCommCurrKey(r.integer("COMM_CURR_KEY"));
+        e.setProductSubTypeKey(r.integer("PRODUCT_SUB_TYPE_KEY"));
+        e.setFacLnSegKey(r.integer("FAC_LN_SEG_KEY"));
+        e.setCollectKey(r.integer("COLLECT_KEY"));
+        e.setAcctRegionKey(r.integer("ACCT_REGION_KEY"));
+        e.setAcctKcuKey(r.integer("ACCT_KCU_KEY"));
         e.setKodeKanwil(r.str("KODE_KANWIL"));
         e.setKodeKcu(r.str("KODE_KCU"));
         e.setNoRekeningPinjaman(r.str("NO_REKENING_PINJAMAN"));
         e.setNoKomitmen(r.str("NO_KOMITMEN"));
-        e.setTglBukaKomitmen(r.date("TGL_BUKA_KOMITMEN"));
-        e.setTglTutupKomitmen(r.date("TGL_TUTUP_KOMITMEN"));
+        e.setTglBukaKomitmen(r.dateTime("TGL_BUKA_KOMITMEN"));
+        e.setTglTutupKomitmen(r.dateTime("TGL_TUTUP_KOMITMEN"));
         e.setKategoriKredit(r.str("KATEGORI_KREDIT"));
         e.setTipeProduk(r.str("TIPE_PRODUK"));
         e.setKodeProduk(r.str("KODE_PRODUK"));
@@ -189,18 +189,18 @@ public class CrosFileDefinitions {
         e.setBungaIdrHb(r.dec("BUNGA_IDR_HB"));
         e.setDendaOcurHb(r.dec("DENDA_OCUR_HB"));
         e.setDendaIdrHb(r.dec("DENDA_IDR_HB"));
-        e.setTglHb(r.date("TGL_HB"));
+        e.setTglHb(r.dateTime("TGL_HB"));
         e.setBalanceOcurHt(r.dec("BALANCE_OCUR_HT"));
         e.setBalanceIdrHt(r.dec("BALANCE_IDR_HT"));
         e.setBungaOcurHt(r.dec("BUNGA_OCUR_HT"));
         e.setBungaIdrHt(r.dec("BUNGA_IDR_HT"));
         e.setDendaOcurHt(r.dec("DENDA_OCUR_HT"));
         e.setDendaIdrHt(r.dec("DENDA_IDR_HT"));
-        e.setTglHt(r.date("TGL_HT"));
+        e.setTglHt(r.dateTime("TGL_HT"));
         e.setPpap(r.dec("PPAP"));
-        e.setPosisiDataPpap(r.str("POSISI_DATA_PPAP"));
+        e.setPosisiDataPpap(r.date("POSISI_DATA_PPAP"));
         e.setCkpn(r.dec("CKPN"));
-        e.setPosisiDataCkpn(r.str("POSISI_DATA_CKPN"));
+        e.setPosisiDataCkpn(r.date("POSISI_DATA_CKPN"));
         e.setHariTunggakan(r.integer("HARI_TUNGGAKAN"));
         e.setIsRestrukturisasi(r.integer("IS_RESTRUKTURISASI"));
         e.setKodeRestrukturisasi(r.str("KODE_RESTRUKTURISASI"));
@@ -210,55 +210,62 @@ public class CrosFileDefinitions {
 
     static Npl npl(Row r) {
         Npl e = new Npl();
-        e.setCustLnCurrKey(r.lng("CUST_LN_CURR_KEY"));
-        e.setAcctLnCurrKey(r.lng("ACCT_LN_CURR_KEY"));
-        e.setCommCurrKey(r.lng("COMM_CURR_KEY"));
-        e.setProductSubTypeKey(r.lng("PRODUCT_SUB_TYPE_KEY"));
-        e.setFacLnSegKey(r.lng("FAC_LN_SEG_KEY"));
-        e.setCollectKey(r.lng("COLLECT_KEY"));
-        e.setCurrKey(r.lng("CURR_KEY"));
-        e.setAcctRegionKey(r.lng("ACCT_REGION_KEY"));
-        e.setAcctKcuKey(r.lng("ACCT_KCU_KEY"));
+        e.setCustLnCurrKey(r.integer("CUST_LN_CURR_KEY"));
+        e.setAcctLnCurrKey(r.integer("ACCT_LN_CURR_KEY"));
+        e.setCommCurrKey(r.integer("COMM_CURR_KEY"));
+        e.setProductSubTypeKey(r.integer("PRODUCT_SUB_TYPE_KEY"));
+        e.setFacLnSegKey(r.integer("FAC_LN_SEG_KEY"));
+        e.setCollectKey(r.integer("COLLECT_KEY"));
+        if (r.has("MATA_UANG")) {
+            e.setMataUang(r.str("MATA_UANG"));
+        }
+        e.setCurrKey(r.integer("CURR_KEY"));
+        e.setAcctRegionKey(r.integer("ACCT_REGION_KEY"));
+        e.setAcctKcuKey(r.integer("ACCT_KCU_KEY"));
         e.setNoRekeningPinjaman(r.str("NO_REKENING_PINJAMAN"));
         e.setNoKomitmen(r.str("NO_KOMITMEN"));
         e.setTipeProduk(r.str("TIPE_PRODUK"));
         e.setKodeProduk(r.str("KODE_PRODUK"));
         e.setNamaProduk(r.str("NAMA_PRODUK"));
-        e.setNplDate(r.date("NPL_DATE"));
+        e.setNplDate(r.dateTime("NPL_DATE"));
         e.setNplBalanceOcur(r.dec("NPL_BALANCE_OCUR"));
         e.setNplBalanceIdr(r.dec("NPL_BALANCE_IDR"));
-        e.setNplNotesIntReceivablesOcur(r.dec("NPL_NOTES_INT_RECEIVABLES_OCUR"));
-        e.setNplNotesIntReceivablesIdr(r.dec("NPL_NOTES_INT_RECEIVABLES_IDR"));
-        e.setNplCurrAssessedOcur(r.dec("NPL_CURR_ASSESSED_OCUR"));
-        e.setNplCurrAssessedIdr(r.dec("NPL_CURR_ASSESSED_IDR"));
-        e.setCol3Date(r.date("COL_3_DATE"));
+        e.setNplBungaOcur(decAny(r, "NPL_BUNGA_OCUR", "NPL_NOTES_INT_RECEIVABLES_OCUR"));
+        e.setNplBungaIdr(decAny(r, "NPL_BUNGA_IDR", "NPL_NOTES_INT_RECEIVABLES_IDR"));
+        e.setNplDendaOcur(decAny(r, "NPL_DENDA_OCUR", "NPL_CURR_ASSESSED_OCUR"));
+        e.setNplDendaIdr(decAny(r, "NPL_DENDA_IDR", "NPL_CURR_ASSESSED_IDR"));
+        e.setCol3Date(r.dateTime("COL_3_DATE"));
         e.setCol3BalanceOcur(r.dec("COL_3_BALANCE_OCUR"));
         e.setCol3BalanceIdr(r.dec("COL_3_BALANCE_IDR"));
-        e.setCol3NotesIntReceivablesOcur(r.dec("COL_3_NOTES_INT_RECEIVABLES_OCUR"));
-        e.setCol3NotesIntReceivablesIdr(r.dec("COL_3_NOTES_INT_RECEIVABLES_IDR"));
-        e.setCol3CurrAssessedOcur(r.dec("COL_3_CURR_ASSESSED_OCUR"));
-        e.setCol3CurrAssessedIdr(r.dec("COL_3_CURR_ASSESSED_IDR"));
-        e.setCol4Date(r.date("COL_4_DATE"));
+        e.setCol3BungaOcur(decAny(r, "COL_3_BUNGA_OCUR", "COL_3_NOTES_INT_RECEIVABLES_OCUR"));
+        e.setCol3BungaIdr(decAny(r, "COL_3_BUNGA_IDR", "COL_3_NOTES_INT_RECEIVABLES_IDR"));
+        e.setCol3DendaOcur(decAny(r, "COL_3_DENDA_OCUR", "COL_3_CURR_ASSESSED_OCUR"));
+        e.setCol3DendaIdr(decAny(r, "COL_3_DENDA_IDR", "COL_3_CURR_ASSESSED_IDR"));
+        e.setCol4Date(r.dateTime("COL_4_DATE"));
         e.setCol4BalanceOcur(r.dec("COL_4_BALANCE_OCUR"));
         e.setCol4BalanceIdr(r.dec("COL_4_BALANCE_IDR"));
-        e.setCol4NotesIntReceivablesOcur(r.dec("COL_4_NOTES_INT_RECEIVABLES_OCUR"));
-        e.setCol4NotesIntReceivablesIdr(r.dec("COL_4_NOTES_INT_RECEIVABLES_IDR"));
-        e.setCol4CurrAssessedOcur(r.dec("COL_4_CURR_ASSESSED_OCUR"));
-        e.setCol4CurrAssessedIdr(r.dec("COL_4_CURR_ASSESSED_IDR"));
-        e.setCol5Date(r.date("COL_5_DATE"));
+        e.setCol4BungaOcur(decAny(r, "COL_4_BUNGA_OCUR", "COL_4_NOTES_INT_RECEIVABLES_OCUR"));
+        e.setCol4BungaIdr(decAny(r, "COL_4_BUNGA_IDR", "COL_4_NOTES_INT_RECEIVABLES_IDR"));
+        e.setCol4DendaOcur(decAny(r, "COL_4_DENDA_OCUR", "COL_4_CURR_ASSESSED_OCUR"));
+        e.setCol4DendaIdr(decAny(r, "COL_4_DENDA_IDR", "COL_4_CURR_ASSESSED_IDR"));
+        e.setCol5Date(r.dateTime("COL_5_DATE"));
         e.setCol5BalanceOcur(r.dec("COL_5_BALANCE_OCUR"));
         e.setCol5BalanceIdr(r.dec("COL_5_BALANCE_IDR"));
-        e.setCol5NotesIntReceivablesOcur(r.dec("COL_5_NOTES_INT_RECEIVABLES_OCUR"));
-        e.setCol5NotesIntReceivablesIdr(r.dec("COL_5_NOTES_INT_RECEIVABLES_IDR"));
-        e.setCol5CurrAssessedOcur(r.dec("COL_5_CURR_ASSESSED_OCUR"));
-        e.setCol5CurrAssessedIdr(r.dec("COL_5_CURR_ASSESSED_IDR"));
+        e.setCol5BungaOcur(decAny(r, "COL_5_BUNGA_OCUR", "COL_5_NOTES_INT_RECEIVABLES_OCUR"));
+        e.setCol5BungaIdr(decAny(r, "COL_5_BUNGA_IDR", "COL_5_NOTES_INT_RECEIVABLES_IDR"));
+        e.setCol5DendaOcur(decAny(r, "COL_5_DENDA_OCUR", "COL_5_CURR_ASSESSED_OCUR"));
+        e.setCol5DendaIdr(decAny(r, "COL_5_DENDA_IDR", "COL_5_CURR_ASSESSED_IDR"));
         return e;
+    }
+
+    private static java.math.BigDecimal decAny(Row r, String primary, String fallback) {
+        return r.has(primary) ? r.dec(primary) : r.dec(fallback);
     }
 
     static PemegangSaham pemegangSaham(Row r) {
         PemegangSaham e = new PemegangSaham();
         e.setTglData(r.date("TGL_DATA"));
-        e.setCustLnCurrKey(r.lng("CUST_LN_CURR_KEY"));
+        e.setCustLnCurrKey(r.integer("CUST_LN_CURR_KEY"));
         e.setNamaPemegangSaham(r.str("NAMA_PEMEGANG_SAHAM"));
         e.setPengurusPemilikSahamInd(r.str("PENGURUS_PEMILIK_SAHAM_IND"));
         e.setOwnerShare(r.dec("OWNER_SHARE"));
@@ -334,10 +341,10 @@ public class CrosFileDefinitions {
     static RelasiJaminanFasilitas relasiJaminanFasilitas(Row r) {
         RelasiJaminanFasilitas e = new RelasiJaminanFasilitas();
         e.setTglData(r.date("TGL_DATA"));
-        e.setCustLnCurrKey(r.lng("CUST_LN_CURR_KEY"));
-        e.setAcctLnCurrKey(r.lng("ACCT_LN_CURR_KEY"));
-        e.setCommCurrKey(r.lng("COMM_CURR_KEY"));
-        e.setCollCurrKey(r.lng("COLL_CURR_KEY"));
+        e.setCustLnCurrKey(r.integer("CUST_LN_CURR_KEY"));
+        e.setAcctLnCurrKey(r.integer("ACCT_LN_CURR_KEY"));
+        e.setCommCurrKey(r.integer("COMM_CURR_KEY"));
+        e.setCollCurrKey(r.integer("COLL_CURR_KEY"));
         return e;
     }
 }

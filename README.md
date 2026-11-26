@@ -143,7 +143,7 @@ export CROSBATCH_API_KEY='a-long-random-secret'   # required, the app will not s
 java -Xmx1g -jar crosbatch.jar --spring.profiles.active=api
 ```
 
-Settings in `application-api.yml`: port `CROSBATCH_API_PORT` (8080), listen address `CROSBATCH_API_ADDRESS`
+Settings in `application-api.yml`: port `CROSBATCH_API_PORT` (8088), listen address `CROSBATCH_API_ADDRESS`
 (`127.0.0.1` by default; use `0.0.0.0` to accept calls from other machines). Every call needs the `X-API-KEY` header.
 
 | Method | Path | Result |
@@ -158,8 +158,8 @@ Errors: 400 bad period / missing input folder, 401 missing or wrong key, 404 unk
 
 ```bash
 K='X-API-KEY: a-long-random-secret'
-curl -X POST localhost:8080/api/cros-batch/executions -H "$K" -H 'Content-Type: application/json' -d '{"period":"112025"}'
-curl localhost:8080/api/cros-batch/executions/1 -H "$K"
+curl -X POST localhost:8088/api/cros-batch/executions -H "$K" -H 'Content-Type: application/json' -d '{"period":"112025"}'
+curl localhost:8088/api/cros-batch/executions/1 -H "$K"
 ```
 
 Only one run at a time is allowed. The check uses the Spring Batch tables, so it also blocks an API run while a
@@ -167,8 +167,8 @@ CLI run is active (and the other way round).
 
 ### Swagger
 
-- Swagger UI: `http://localhost:8080/swagger-ui.html`. Click **Authorize**, enter the API key, then use "Try it out".
-- OpenAPI JSON: `http://localhost:8080/v3/api-docs`
+- Swagger UI: `http://localhost:8088/swagger-ui.html`. Click **Authorize**, enter the API key, then use "Try it out".
+- OpenAPI JSON: `http://localhost:8088/v3/api-docs`
 - Switch both off with `CROSBATCH_SWAGGER_ENABLED=false` (for example in production).
 
 ### Health check

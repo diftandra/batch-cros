@@ -18,7 +18,7 @@ import java.util.UUID;
 @Getter
 @Setter
 @MappedSuperclass
-public abstract class BaseCrosEntity {
+public abstract class BaseCrosEntity implements CrosEntity {
 
     /** Generated in the application, so inserts can be sent in JDBC batches. */
     @Id

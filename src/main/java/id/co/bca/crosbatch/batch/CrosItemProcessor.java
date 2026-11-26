@@ -2,7 +2,9 @@ package id.co.bca.crosbatch.batch;
 
 import id.co.bca.crosbatch.config.CrosBatchProperties;
 import id.co.bca.crosbatch.entity.ActiveCrosEntity;
+import id.co.bca.crosbatch.entity.ActiveEntity;
 import id.co.bca.crosbatch.entity.BaseCrosEntity;
+import id.co.bca.crosbatch.entity.CrosEntity;
 import id.co.bca.crosbatch.file.FileDefinition;
 import id.co.bca.crosbatch.file.FileParseException;
 import id.co.bca.crosbatch.file.Row;
@@ -17,7 +19,7 @@ import java.time.YearMonth;
  * Converts a {@link Row} into its entity and stamps the period. Blank lines are filtered
  * (returned as {@code null}, counted as filterCount).
  */
-public class CrosItemProcessor<E extends BaseCrosEntity> implements ItemProcessor<Row, E>, StepExecutionListener {
+public class CrosItemProcessor<E extends CrosEntity> implements ItemProcessor<Row, E>, StepExecutionListener {
 
     private final FileDefinition<E> definition;
     private final CrosBatchProperties.FileConfig fileConfig;
@@ -38,7 +40,7 @@ public class CrosItemProcessor<E extends BaseCrosEntity> implements ItemProcesso
     public void beforeStep(StepExecution stepExecution) {
         String period = CrosFileLocator.period(stepExecution);
         this.periode = locator.periode(period);
-        this.fileName = locator.fileName(fileConfig, period);
+        this.fileName = locator.resolvedFileName(fileConfig);
         this.hasTglData = null;
         this.jobExecutionId = stepExecution.getJobExecutionId();
     }
@@ -64,10 +66,14 @@ public class CrosItemProcessor<E extends BaseCrosEntity> implements ItemProcesso
                         + " is not in the job period " + YearMonth.from(periode), null);
             }
         }
-        entity.setPeriode(periode);
-        if (entity instanceof ActiveCrosEntity active) {
+        if (entity instanceof BaseCrosEntity base) {
+            base.setPeriode(periode);
+        }
+        if (entity instanceof ActiveEntity active) {
             active.setActive(Boolean.TRUE);
-            active.setLoadExecutionId(jobExecutionId);
+        }
+        if (entity instanceof ActiveCrosEntity tracked) {
+            tracked.setLoadExecutionId(jobExecutionId);
         }
         return entity;
     }

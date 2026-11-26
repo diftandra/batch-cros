@@ -2,7 +2,8 @@ package id.co.bca.crosbatch.batch;
 
 import id.co.bca.crosbatch.config.CrosBatchProperties;
 import id.co.bca.crosbatch.entity.ActiveCrosEntity;
-import id.co.bca.crosbatch.entity.BaseCrosEntity;
+import id.co.bca.crosbatch.entity.ActiveEntity;
+import id.co.bca.crosbatch.entity.CrosEntity;
 import id.co.bca.crosbatch.file.CrosFileDefinitions;
 import id.co.bca.crosbatch.file.FileDefinition;
 import id.co.bca.crosbatch.file.Row;
@@ -90,9 +91,13 @@ public class CrosJobConfig {
         return fileFlow(fileConfig, definitions.get(fileConfig.getType()));
     }
 
-    private <E extends BaseCrosEntity> Flow fileFlow(CrosBatchProperties.FileConfig fileConfig,
-                                                     FileDefinition<E> definition) {
+    private <E extends CrosEntity> Flow fileFlow(CrosBatchProperties.FileConfig fileConfig,
+                                                 FileDefinition<E> definition) {
         String name = fileConfig.getType().name();
+        UnseenActiveTracker unseenTracker = definition.mode() == FileDefinition.LoadMode.UPSERT
+                && !ActiveCrosEntity.class.isAssignableFrom(definition.entityClass())
+                ? new UnseenActiveTracker()
+                : null;
 
         Step prepare = new StepBuilder(name + ".prepare", jobRepository)
                 .tasklet(new PrepareFileTasklet(fileConfig, definition, locator, backupService, entityManager),
@@ -105,14 +110,14 @@ public class CrosJobConfig {
                 .transactionManager(transactionManager)
                 .reader(new CrosFileItemReader(fileConfig, locator, props))
                 .processor(new CrosItemProcessor<>(definition, fileConfig, locator))
-                .writer(writer(definition))
+                .writer(writer(definition, unseenTracker))
                 .listener(new ProgressLogListener(props.getProgressLogInterval()))
                 .allowStartIfComplete(true)
                 .build();
 
         Step finalizeStep = new StepBuilder(name + ".finalize", jobRepository)
                 .tasklet(new FinalizeFileTasklet(fileConfig, definition, locator, entityManager,
-                        props.isAllowEmptyFile()), transactionManager)
+                        props.isAllowEmptyFile(), unseenTracker), transactionManager)
                 .allowStartIfComplete(true)
                 .build();
 
@@ -136,9 +141,11 @@ public class CrosJobConfig {
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private <E extends BaseCrosEntity> ItemWriter<E> writer(FileDefinition<E> definition) {
+    private <E extends CrosEntity> ItemWriter<E> writer(FileDefinition<E> definition,
+                                                        UnseenActiveTracker unseenTracker) {
         if (definition.mode() == FileDefinition.LoadMode.UPSERT) {
-            return new UpsertItemWriter((FileDefinition<? extends ActiveCrosEntity>) definition, entityManager);
+            return new UpsertItemWriter((FileDefinition<? extends ActiveEntity>) definition, entityManager,
+                    unseenTracker);
         }
         JpaItemWriter<E> writer = new JpaItemWriter<>(entityManagerFactory);
         writer.setUsePersist(true); // new rows only; persist avoids a select per row

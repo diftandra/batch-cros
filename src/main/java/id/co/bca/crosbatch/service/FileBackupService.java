@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 import java.util.stream.Stream;
 
 /**
@@ -44,17 +45,17 @@ public class FileBackupService {
         return target;
     }
 
-    /** True when a backup of this file name exists for the period, i.e. an earlier run loaded it. */
-    public boolean hasBackup(String fileName, String period) throws IOException {
+    /** True when a backup file starting with this prefix exists for the period. */
+    public boolean hasBackup(String filePrefix, String period) throws IOException {
         Path dir = backupDir.resolve(period);
         if (!Files.isDirectory(dir)) {
             return false;
         }
-        String prefix = baseName(fileName) + "_";
-        String ext = extension(fileName);
+        String prefixUpper = filePrefix.toUpperCase(Locale.ROOT);
         try (Stream<Path> files = Files.list(dir)) {
-            return files.map(p -> p.getFileName().toString())
-                    .anyMatch(n -> n.startsWith(prefix) && n.endsWith(ext));
+            return files.filter(Files::isRegularFile)
+                    .map(p -> p.getFileName().toString())
+                    .anyMatch(n -> !n.startsWith(".") && n.toUpperCase(Locale.ROOT).startsWith(prefixUpper));
         }
     }
 

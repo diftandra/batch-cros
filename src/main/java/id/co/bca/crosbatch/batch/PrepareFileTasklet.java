@@ -1,6 +1,8 @@
 package id.co.bca.crosbatch.batch;
 
 import id.co.bca.crosbatch.config.CrosBatchProperties;
+import id.co.bca.crosbatch.entity.BaseCrosEntity;
+import id.co.bca.crosbatch.entity.TglDataEntity;
 import id.co.bca.crosbatch.file.FileDefinition;
 import id.co.bca.crosbatch.service.FileBackupService;
 import jakarta.persistence.EntityManager;
@@ -12,8 +14,9 @@ import org.springframework.batch.core.scope.context.ChunkContext;
 import org.springframework.batch.core.step.tasklet.Tasklet;
 import org.springframework.batch.infrastructure.repeat.RepeatStatus;
 
-import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
+import java.util.Optional;
 
 /**
  * First step of every file.
@@ -48,24 +51,37 @@ public class PrepareFileTasklet implements Tasklet {
     public RepeatStatus execute(StepContribution contribution, ChunkContext chunkContext) throws Exception {
         StepExecution stepExecution = contribution.getStepExecution();
         String period = CrosFileLocator.period(stepExecution);
-        String fileName = locator.fileName(fileConfig, period);
-        Path file = locator.inputFile(fileConfig, period);
+        String prefix = locator.filePrefix(fileConfig);
+        Optional<Path> found = locator.findInputFile(fileConfig);
 
-        if (!Files.isRegularFile(file)) {
-            if (backupService.hasBackup(fileName, period)) {
-                log.info("{}: not in input but found in backup, already processed -> skipped", fileName);
+        if (found.isEmpty()) {
+            if (backupService.hasBackup(prefix, period)) {
+                log.info("{}*: not in input but found in backup, already processed -> skipped", prefix);
                 contribution.setExitStatus(new ExitStatus(SKIPPED, "already processed"));
                 return RepeatStatus.FINISHED;
             }
-            throw new IllegalStateException(fileName + " not found in " + file.getParent().toAbsolutePath());
+            throw new IllegalStateException(prefix + "* not found in " + locator.inputDir().toAbsolutePath());
         }
 
+        String fileName = found.get().getFileName().toString();
         log.info("{}: found, mode {}", fileName, definition.mode());
         if (definition.mode() == FileDefinition.LoadMode.SNAPSHOT) {
             String entity = em.getMetamodel().entity(definition.entityClass()).getName();
-            int deleted = em.createQuery("delete from " + entity + " e where e.periode = :periode")
-                    .setParameter("periode", locator.periode(period))
-                    .executeUpdate();
+            int deleted;
+            if (BaseCrosEntity.class.isAssignableFrom(definition.entityClass())) {
+                deleted = em.createQuery("delete from " + entity + " e where e.periode = :periode")
+                        .setParameter("periode", locator.periode(period))
+                        .executeUpdate();
+            } else if (TglDataEntity.class.isAssignableFrom(definition.entityClass())) {
+                LocalDate start = locator.periode(period);
+                deleted = em.createQuery("delete from " + entity + " e where e.tglData >= :start and e.tglData < :end")
+                        .setParameter("start", start)
+                        .setParameter("end", start.plusMonths(1))
+                        .executeUpdate();
+            } else {
+                deleted = em.createQuery("delete from " + entity + " e")
+                        .executeUpdate();
+            }
             stepExecution.getExecutionContext().putLong(DELETED, deleted);
             if (deleted > 0) {
                 log.info("{}: removed {} rows of period {} from an earlier run", fileName, deleted, period);

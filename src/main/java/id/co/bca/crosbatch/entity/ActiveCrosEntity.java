@@ -12,7 +12,7 @@ import lombok.Setter;
 @Getter
 @Setter
 @MappedSuperclass
-public abstract class ActiveCrosEntity extends BaseCrosEntity {
+public abstract class ActiveCrosEntity extends BaseCrosEntity implements ActiveEntity {
 
     @Column(name = "is_active", nullable = false)
     private Boolean active;

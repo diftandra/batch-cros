@@ -12,7 +12,7 @@ import java.time.LocalDate;
 @Getter
 @Setter
 @Entity
-@Table(name = "cros_region_dim", indexes = @Index(name = "idx_cros_region_dim_periode", columnList = "periode"))
+@Table(name = "region_dim", indexes = @Index(name = "idx_cros_region_dim_periode", columnList = "periode"))
 public class RegionDim extends BaseCrosEntity {
 
     private String regionCdNew;

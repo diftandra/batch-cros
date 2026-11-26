@@ -13,7 +13,7 @@ import java.time.LocalDate;
 @Getter
 @Setter
 @Entity
-@Table(name = "cros_branch_dim", indexes = @Index(name = "idx_cros_branch_dim_periode", columnList = "periode"))
+@Table(name = "branch_dimension", indexes = @Index(name = "idx_cros_branch_dim_periode", columnList = "periode"))
 public class BranchDim extends BaseCrosEntity {
 
     private Long branchKey;

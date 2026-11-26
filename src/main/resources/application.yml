@@ -42,9 +42,9 @@ crosbatch:
   # of the input files, or the previous month when no input file has TGL_DATA.
   period: ${CROSBATCH_PERIOD:}
   period-format: MMyyyy
-  # Input file name. Placeholders: {prefix}, {period}. The source system delivers names without
-  # period (CROS_NPL.txt); use "{prefix}_{period}.txt" if the names ever include it.
-  file-name-pattern: ${CROSBATCH_FILE_NAME_PATTERN:{prefix}.txt}
+  # Input file name (supports glob wildcards like * and ?). Placeholders: {prefix}, {period}.
+  # Default "{prefix}_*.txt" matches e.g. CROS_JAMINAN_DEBITUR_112025.txt.
+  file-name-pattern: ${CROSBATCH_FILE_NAME_PATTERN:{prefix}_*.txt}
   delimiter: "~|~"
   charset: ${CROSBATCH_CHARSET:UTF-8}
   # Tried in order: 30-11-25 and 25-OCT-16 (BRANCH_DIM uses month names for ACTV_DT / BRANCH_CLOSED_DT).

@@ -1,6 +1,7 @@
 package id.co.bca.crosbatch.batch;
 
-import id.co.bca.crosbatch.entity.ActiveCrosEntity;
+import id.co.bca.crosbatch.entity.ActiveEntity;
+import id.co.bca.crosbatch.entity.BaseCrosEntity;
 import id.co.bca.crosbatch.file.FileDefinition;
 import jakarta.persistence.EntityManager;
 import lombok.extern.slf4j.Slf4j;
@@ -25,7 +26,7 @@ import java.util.UUID;
  * {@link FinalizeFileTasklet}.
  */
 @Slf4j
-public class UpsertItemWriter<E extends ActiveCrosEntity> implements ItemWriter<E>, StepExecutionListener {
+public class UpsertItemWriter<E extends ActiveEntity> implements ItemWriter<E>, StepExecutionListener {
 
     static final String INSERTED = "inserted";
     static final String UPDATED = "updated";
@@ -34,6 +35,7 @@ public class UpsertItemWriter<E extends ActiveCrosEntity> implements ItemWriter<
     private final FileDefinition<E> definition;
     private final EntityManager em;
     private final String entityName;
+    private final UnseenActiveTracker unseenTracker;
 
     private Map<List<Object>, UUID> keyToId;
     private Set<List<Object>> seenInFile;
@@ -41,10 +43,11 @@ public class UpsertItemWriter<E extends ActiveCrosEntity> implements ItemWriter<
     private long updated;
     private long duplicates;
 
-    public UpsertItemWriter(FileDefinition<E> definition, EntityManager em) {
+    public UpsertItemWriter(FileDefinition<E> definition, EntityManager em, UnseenActiveTracker unseenTracker) {
         this.definition = definition;
         this.em = em;
         this.entityName = em.getMetamodel().entity(definition.entityClass()).getName();
+        this.unseenTracker = unseenTracker;
     }
 
     /** Loads composite key -> id of every row already in the table. */
@@ -52,12 +55,19 @@ public class UpsertItemWriter<E extends ActiveCrosEntity> implements ItemWriter<
     public void beforeStep(StepExecution stepExecution) {
         keyToId = new HashMap<>();
         seenInFile = new HashSet<>();
+        List<UUID> initialActiveIds = unseenTracker != null ? new ArrayList<>() : null;
         inserted = updated = duplicates = 0;
         for (E e : em.createQuery("select e from " + entityName + " e", definition.entityClass()).getResultList()) {
             List<Object> key = definition.businessKey().apply(e);
             if (keyToId.putIfAbsent(key, e.getId()) != null) {
                 log.warn("{}: duplicate key {} already in table, only the first row is updated", entityName, key);
             }
+            if (initialActiveIds != null && Boolean.TRUE.equals(e.getActive())) {
+                initialActiveIds.add(e.getId());
+            }
+        }
+        if (unseenTracker != null) {
+            unseenTracker.reset(stepExecution.getJobExecutionId(), initialActiveIds);
         }
         log.info("{}: {} existing keys loaded for matching", entityName, keyToId.size());
     }
@@ -94,8 +104,13 @@ public class UpsertItemWriter<E extends ActiveCrosEntity> implements ItemWriter<
                     throw new IllegalStateException(entityName + " row " + id + " disappeared during the load");
                 }
                 item.setId(id);
-                item.setCreatedAt(current.getCreatedAt());
+                if (item instanceof BaseCrosEntity base && current instanceof BaseCrosEntity currentBase) {
+                    base.setCreatedAt(currentBase.getCreatedAt());
+                }
                 em.merge(item); // copies all values onto the managed row
+                if (unseenTracker != null) {
+                    unseenTracker.markSeen(id);
+                }
                 updated++;
             }
         }

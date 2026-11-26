@@ -6,7 +6,7 @@ spring:
     web-application-type: servlet
 
 server:
-  port: ${CROSBATCH_API_PORT:8080}
+  port: ${CROSBATCH_API_PORT:8088}
   # Listen on localhost only by default; set CROSBATCH_API_ADDRESS=0.0.0.0 to accept remote calls.
   address: ${CROSBATCH_API_ADDRESS:127.0.0.1}
   shutdown: graceful

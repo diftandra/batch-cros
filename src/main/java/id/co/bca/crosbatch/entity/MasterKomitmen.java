@@ -2,98 +2,182 @@ package id.co.bca.crosbatch.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.Index;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Getter
 @Setter
 @Entity
-@Table(name = "cros_master_komitmen", indexes = {
-        @Index(name = "idx_cros_master_komitmen_bkey",
-                columnList = "cust_ln_curr_key, kode_kanwil, kode_kcu, no_rekening_pinjaman, no_komitmen"),
-        @Index(name = "idx_cros_master_komitmen_active", columnList = "is_active, periode")
-})
-public class MasterKomitmen extends ActiveCrosEntity {
+@Table(name = "cros_master_komitmen")
+public class MasterKomitmen implements ActiveEntity {
 
-    private LocalDate tglData;
-    private Long custLnCurrKey;
-    private Long acctLnCurrKey;
-    private Long commCurrKey;
-    private Long productSubTypeKey;
-    private Long facLnSegKey;
-    private Long collectKey;
-    private Long acctRegionKey;
-    private Long acctKcuKey;
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id_cros_master_komitmen", nullable = false, updatable = false)
+    private UUID id;
+
+    @Column(name = "tgl_data", columnDefinition = "timestamp(0)")
+    private LocalDateTime tglData;
+
+    @Column(name = "cust_ln_curr_key")
+    private Integer custLnCurrKey;
+
+    @Column(name = "acct_ln_curr_key")
+    private Integer acctLnCurrKey;
+
+    @Column(name = "comm_curr_key")
+    private Integer commCurrKey;
+
+    @Column(name = "product_sub_type_key")
+    private Integer productSubTypeKey;
+
+    @Column(name = "fac_ln_seg_key")
+    private Integer facLnSegKey;
+
+    @Column(name = "collect_key")
+    private Integer collectKey;
+
+    @Column(name = "acct_region_key")
+    private Integer acctRegionKey;
+
+    @Column(name = "acct_kcu_key")
+    private Integer acctKcuKey;
+
+    @Column(name = "kode_kanwil", length = 50)
     private String kodeKanwil;
+
+    @Column(name = "kode_kcu", length = 40)
     private String kodeKcu;
+
+    @Column(name = "no_rekening_pinjaman", length = 11)
     private String noRekeningPinjaman;
+
+    @Column(name = "no_komitmen", length = 6)
     private String noKomitmen;
-    private LocalDate tglBukaKomitmen;
-    private LocalDate tglTutupKomitmen;
+
+    @Column(name = "tgl_buka_komitmen", columnDefinition = "timestamp(0)")
+    private LocalDateTime tglBukaKomitmen;
+
+    @Column(name = "tgl_tutup_komitmen", columnDefinition = "timestamp(0)")
+    private LocalDateTime tglTutupKomitmen;
+
+    @Column(name = "kategori_kredit", length = 10)
     private String kategoriKredit;
-    @Column(columnDefinition = "text")
+
+    @Column(name = "tipe_produk", length = 50)
     private String tipeProduk;
+
+    @Column(name = "kode_produk", length = 25)
     private String kodeProduk;
-    @Column(columnDefinition = "text")
+
+    @Column(name = "nama_produk", length = 100)
     private String namaProduk;
+
+    @JdbcTypeCode(SqlTypes.CHAR)
+    @Column(name = "mata_uang", length = 3, columnDefinition = "bpchar(3)")
     private String mataUang;
-    @Column(columnDefinition = "numeric")
+
+    @Column(name = "plafond_ocur", precision = 23, scale = 2)
     private BigDecimal plafondOcur;
-    @Column(columnDefinition = "numeric")
+
+    @Column(name = "plafond_idr", precision = 23, scale = 2)
     private BigDecimal plafondIdr;
-    @Column(columnDefinition = "numeric")
+
+    @Column(name = "balance_ocur", precision = 23, scale = 2)
     private BigDecimal balanceOcur;
-    @Column(columnDefinition = "numeric")
+
+    @Column(name = "balance_idr", precision = 23, scale = 2)
     private BigDecimal balanceIdr;
-    @Column(columnDefinition = "numeric")
+
+    @Column(name = "bunga_ocur", precision = 23, scale = 2)
     private BigDecimal bungaOcur;
-    @Column(columnDefinition = "numeric")
+
+    @Column(name = "bunga_idr", precision = 23, scale = 2)
     private BigDecimal bungaIdr;
-    @Column(columnDefinition = "numeric")
+
+    @Column(name = "denda_ocur", precision = 23, scale = 2)
     private BigDecimal dendaOcur;
-    @Column(columnDefinition = "numeric")
+
+    @Column(name = "denda_idr", precision = 23, scale = 2)
     private BigDecimal dendaIdr;
-    @Column(columnDefinition = "numeric")
+
+    @Column(name = "balance_ocur_hb", precision = 23, scale = 2)
     private BigDecimal balanceOcurHb;
-    @Column(columnDefinition = "numeric")
+
+    @Column(name = "balance_idr_hb", precision = 23, scale = 2)
     private BigDecimal balanceIdrHb;
-    @Column(columnDefinition = "numeric")
+
+    @Column(name = "bunga_ocur_hb", precision = 23, scale = 2)
     private BigDecimal bungaOcurHb;
-    @Column(columnDefinition = "numeric")
+
+    @Column(name = "bunga_idr_hb", precision = 23, scale = 2)
     private BigDecimal bungaIdrHb;
-    @Column(columnDefinition = "numeric")
+
+    @Column(name = "denda_ocur_hb", precision = 23, scale = 2)
     private BigDecimal dendaOcurHb;
-    @Column(columnDefinition = "numeric")
+
+    @Column(name = "denda_idr_hb", precision = 23, scale = 2)
     private BigDecimal dendaIdrHb;
-    private LocalDate tglHb;
-    @Column(columnDefinition = "numeric")
+
+    @Column(name = "tgl_hb", columnDefinition = "timestamp(0)")
+    private LocalDateTime tglHb;
+
+    @Column(name = "balance_ocur_ht", precision = 23, scale = 2)
     private BigDecimal balanceOcurHt;
-    @Column(columnDefinition = "numeric")
+
+    @Column(name = "balance_idr_ht", precision = 23, scale = 2)
     private BigDecimal balanceIdrHt;
-    @Column(columnDefinition = "numeric")
+
+    @Column(name = "bunga_ocur_ht", precision = 23, scale = 2)
     private BigDecimal bungaOcurHt;
-    @Column(columnDefinition = "numeric")
+
+    @Column(name = "bunga_idr_ht", precision = 23, scale = 2)
     private BigDecimal bungaIdrHt;
-    @Column(columnDefinition = "numeric")
+
+    @Column(name = "denda_ocur_ht", precision = 23, scale = 2)
     private BigDecimal dendaOcurHt;
-    @Column(columnDefinition = "numeric")
+
+    @Column(name = "denda_idr_ht", precision = 23, scale = 2)
     private BigDecimal dendaIdrHt;
-    private LocalDate tglHt;
-    @Column(columnDefinition = "numeric")
+
+    @Column(name = "tgl_ht", columnDefinition = "timestamp(0)")
+    private LocalDateTime tglHt;
+
+    @Column(name = "ppap", precision = 23, scale = 2)
     private BigDecimal ppap;
-    /** Kept as text: the sample file only has blanks, so the format is not known. */
-    private String posisiDataPpap;
-    @Column(columnDefinition = "numeric")
+
+    @Column(name = "posisi_data_ppap")
+    private LocalDate posisiDataPpap;
+
+    @Column(name = "ckpn", precision = 23, scale = 2)
     private BigDecimal ckpn;
-    /** Kept as text: the sample file only has blanks, so the format is not known. */
-    private String posisiDataCkpn;
+
+    @Column(name = "posisi_data_ckpn")
+    private LocalDate posisiDataCkpn;
+
+    @Column(name = "hari_tunggakan")
     private Integer hariTunggakan;
+
+    @Column(name = "is_restrukturisasi")
     private Integer isRestrukturisasi;
+
+    @Column(name = "kode_restrukturisasi", length = 2)
     private String kodeRestrukturisasi;
+
+    @Column(name = "flag_hb")
     private Integer flagHb;
+
+    @Column(name = "is_active")
+    private Boolean active;
 }

@@ -4,6 +4,7 @@ import org.springframework.batch.infrastructure.item.file.transform.FieldSet;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.function.Function;
 
 /**
@@ -63,6 +64,11 @@ public final class Row {
     public LocalDate date(String column) {
         String v = str(column);
         return v == null ? null : parse(column, v, dateParser::parse);
+    }
+
+    public LocalDateTime dateTime(String column) {
+        LocalDate d = date(column);
+        return d == null ? null : d.atStartOfDay();
     }
 
     private static <T> T parse(String column, String value, Function<String, T> parser) {

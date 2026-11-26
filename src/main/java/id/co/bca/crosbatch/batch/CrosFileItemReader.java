@@ -32,10 +32,9 @@ public class CrosFileItemReader implements ItemStreamReader<Row>, StepExecutionL
 
     @Override
     public void beforeStep(StepExecution stepExecution) {
-        String period = CrosFileLocator.period(stepExecution);
         CrosLineMapper lineMapper = new CrosLineMapper(props.getDelimiter(),
                 new CrosDateParser(props.getDatePatterns(), props.getTwoDigitYearBase()));
-        delegate = new FlatFileItemReader<>(new FileSystemResource(locator.inputFile(fileConfig, period)), lineMapper);
+        delegate = new FlatFileItemReader<>(new FileSystemResource(locator.inputFile(fileConfig)), lineMapper);
         delegate.setName(fileConfig.getType() + "_reader");
         delegate.setEncoding(props.getCharset());
         delegate.setLinesToSkip(1);

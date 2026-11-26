@@ -27,7 +27,7 @@ public class BackupFileTasklet implements Tasklet {
     @Override
     public RepeatStatus execute(StepContribution contribution, ChunkContext chunkContext) throws Exception {
         String period = CrosFileLocator.period(contribution.getStepExecution());
-        backupService.backup(locator.inputFile(fileConfig, period), period);
+        backupService.backup(locator.inputFile(fileConfig), period);
         return RepeatStatus.FINISHED;
     }
 }
