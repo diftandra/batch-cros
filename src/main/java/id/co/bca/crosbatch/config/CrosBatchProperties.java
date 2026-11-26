@@ -36,13 +36,9 @@ public class CrosBatchProperties {
     /** Period to process in {@link #periodFormat}. Empty = previous month of the run date. */
     private String period;
 
-    /** Format of the period in file names and in the {@code period} argument. */
+    /** Format of the period in job parameters and backup folders. */
     @NotBlank
     private String periodFormat;
-
-    /** File name template. Placeholders: {prefix}, {period}. */
-    @NotBlank
-    private String fileNamePattern;
 
     /** Field delimiter, taken literally (not a regex). */
     @NotBlank

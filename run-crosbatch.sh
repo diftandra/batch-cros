@@ -1,6 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Usage:
+#   ./run-crosbatch.sh                         # defaults to 'dev' profile (or $CROSBATCH_ENV)
+#   ./run-crosbatch.sh dev                     # uses bundled application-dev.yml
+#   ./run-crosbatch.sh uat                     # uses bundled application-uat.yml
+#   ./run-crosbatch.sh prod                    # uses bundled application-prod.yml
+#   ./run-crosbatch.sh /path/to/prod.yml       # uses external YAML config file
+#   ./run-crosbatch.sh prod /path/to/prod.yml  # uses 'prod' profile + external YAML override
+#   ./run-crosbatch.sh prod --crosbatch.recover-stale-executions=true
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Locate the executable Spring Boot JAR (supports both project repo and deployed directory).
@@ -18,21 +27,45 @@ if [[ ! -f "$JAR_FILE" ]]; then
     exit 1
 fi
 
-# Database configuration (override via environment variables or external application.yml)
-export CROSBATCH_DB_URL="${CROSBATCH_DB_URL:-jdbc:postgresql://localhost:5432/cros?reWriteBatchedInserts=true}"
-export CROSBATCH_DB_USERNAME="${CROSBATCH_DB_USERNAME:-cros}"
-export CROSBATCH_DB_PASSWORD="${CROSBATCH_DB_PASSWORD:-}"
-export CROSBATCH_DB_SCHEMA="${CROSBATCH_DB_SCHEMA:-public}"
-export CROSBATCH_DDL_AUTO="${CROSBATCH_DDL_AUTO:-update}"
+SPRING_ARGS=()
+PROFILE="${CROSBATCH_ENV:-dev}"
 
-# Directories & logging
-export CROSBATCH_INPUT_DIR="${CROSBATCH_INPUT_DIR:-$SCRIPT_DIR/data/input}"
-export CROSBATCH_BACKUP_DIR="${CROSBATCH_BACKUP_DIR:-$SCRIPT_DIR/data/backup}"
-export CROSBATCH_LOG_FILE="${CROSBATCH_LOG_FILE:-$SCRIPT_DIR/logs/crosbatch.log}"
+# Optional 1st argument: profile name (dev|uat|prod) or external .yml/.yaml config path
+if [[ $# -gt 0 ]]; then
+    case "$1" in
+        dev|uat|prod)
+            PROFILE="$1"
+            shift
+            ;;
+        *.yml|*.yaml)
+            if [[ ! -f "$1" ]]; then
+                echo "ERROR: Config file not found: $1" >&2
+                exit 1
+            fi
+            SPRING_ARGS+=("--spring.config.additional-location=file:$1")
+            PROFILE=""
+            shift
+            ;;
+    esac
+fi
+
+# Optional 2nd argument after profile: external .yml/.yaml override file
+if [[ $# -gt 0 && ( "$1" == *.yml || "$1" == *.yaml ) ]]; then
+    if [[ ! -f "$1" ]]; then
+        echo "ERROR: Config file not found: $1" >&2
+        exit 1
+    fi
+    SPRING_ARGS+=("--spring.config.additional-location=file:$1")
+    shift
+fi
+
+if [[ -n "$PROFILE" ]]; then
+    SPRING_ARGS+=("--spring.profiles.active=$PROFILE")
+fi
 
 JAVA_OPTS="${JAVA_OPTS:--Xmx1g}"
 
 # Runs CrosbatchApplication.main() in CLI batch mode:
-# loads all matching CROS files from CROSBATCH_INPUT_DIR, moves them to backup,
+# loads all matching CROS files from input-dir, moves them to backup-dir,
 # and exits with 0 (COMPLETED) or 1 (FAILED).
-exec java $JAVA_OPTS -jar "$JAR_FILE" "$@"
+exec java $JAVA_OPTS -jar "$JAR_FILE" "${SPRING_ARGS[@]}" "$@"

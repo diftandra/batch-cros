@@ -105,6 +105,31 @@ Create the database once (tables, indexes and Spring Batch tables are created on
 CREATE DATABASE cros;
 ```
 
+Environment profiles are provided in `src/main/resources/`:
+- `application.yml` — shared defaults
+- `application-dev.yml` — local development (`ddl-auto: update`, local `./data/*`)
+- `application-uat.yml` — UAT (`ddl-auto: validate`, `/data/cros/uat/*`)
+- `application-prod.yml` — production (`ddl-auto: validate`, Swagger off, `/data/cros/*`)
+
+Run via the bundled shell script (`run-crosbatch.sh`) or `java -jar` directly:
+
+```bash
+# Built-in profiles (dev | uat | prod)
+./run-crosbatch.sh dev
+./run-crosbatch.sh uat
+./run-crosbatch.sh prod
+
+# External production config file outside the JAR
+./run-crosbatch.sh /opt/crosbatch/application-prod.yml
+./run-crosbatch.sh prod /opt/crosbatch/application-prod.yml
+
+# Or invoke the JAR directly
+java -Xmx1g -jar crosbatch.jar --spring.profiles.active=prod
+java -Xmx1g -jar crosbatch.jar --spring.profiles.active=prod --spring.config.additional-location=file:/opt/crosbatch/application-prod.yml
+```
+
+Any value in `application*.yml` can also be overridden by an environment variable or `--crosbatch.xxx=` argument:
+
 ```bash
 export CROSBATCH_DB_URL='jdbc:postgresql://dbhost:5432/cros?reWriteBatchedInserts=true'
 export CROSBATCH_DB_USERNAME=cros
@@ -113,12 +138,8 @@ export CROSBATCH_INPUT_DIR=/data/cros/input
 export CROSBATCH_BACKUP_DIR=/data/cros/backup
 export CROSBATCH_LOG_FILE=/data/cros/logs/crosbatch.log
 
-java -Xmx1g -jar crosbatch.jar                          # period from TGL_DATA (scheduled run)
-java -Xmx1g -jar crosbatch.jar --crosbatch.period=112025  # explicit period (MMyyyy)
+./run-crosbatch.sh prod
 ```
-
-Any value in `application.yml` can be overridden by an environment variable, a `--crosbatch.xxx=` argument,
-or an external file: `--spring.config.additional-location=/opt/crosbatch/application.yml`.
 
 | Property | Env var | Default |
 |---|---|---|

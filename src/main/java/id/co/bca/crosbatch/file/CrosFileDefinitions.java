@@ -27,18 +27,22 @@ public class CrosFileDefinitions {
         definitions.put(CrosFileType.MASTER_DEBITUR, FileDefinition.upsert(MasterDebitur.class,
                 CrosFileDefinitions::masterDebitur,
                 e -> Arrays.asList(e.getCustLnCurrKey(), e.getKategoriDebitur(), e.getKodeKanwil(), e.getKodeKcu(),
-                        e.getKategoriKredit())));
+                        e.getKategoriKredit()),
+                java.util.List.of("custLnCurrKey", "kategoriDebitur", "kodeKanwil", "kodeKcu", "kategoriKredit")));
         definitions.put(CrosFileType.MASTER_PINJAMAN, FileDefinition.upsert(MasterPinjaman.class,
                 CrosFileDefinitions::masterPinjaman,
                 e -> Arrays.asList(e.getCustLnCurrKey(), e.getKodeKanwil(), e.getKodeKcu(),
-                        e.getNoRekeningPinjaman(), e.getNoPinjaman())));
+                        e.getNoRekeningPinjaman(), e.getNoPinjaman()),
+                java.util.List.of("custLnCurrKey", "kodeKanwil", "kodeKcu", "noRekeningPinjaman", "noPinjaman")));
         definitions.put(CrosFileType.MASTER_KOMITMEN, FileDefinition.upsert(MasterKomitmen.class,
                 CrosFileDefinitions::masterKomitmen,
                 e -> Arrays.asList(e.getCustLnCurrKey(), e.getKodeKanwil(), e.getKodeKcu(),
-                        e.getNoRekeningPinjaman(), e.getNoKomitmen())));
+                        e.getNoRekeningPinjaman(), e.getNoKomitmen()),
+                java.util.List.of("custLnCurrKey", "kodeKanwil", "kodeKcu", "noRekeningPinjaman", "noKomitmen")));
         definitions.put(CrosFileType.JAMINAN_DEBITUR, FileDefinition.upsert(JaminanDebitur.class,
                 CrosFileDefinitions::jaminanDebitur,
-                e -> Arrays.asList(e.getCustLnCurrKey(), e.getCollCurrKey())));
+                e -> Arrays.asList(e.getCustLnCurrKey(), e.getCollCurrKey()),
+                java.util.List.of("custLnCurrKey", "collCurrKey")));
         definitions.put(CrosFileType.NPL, FileDefinition.snapshot(Npl.class, CrosFileDefinitions::npl));
         definitions.put(CrosFileType.PEMEGANG_SAHAM,
                 FileDefinition.snapshot(PemegangSaham.class, CrosFileDefinitions::pemegangSaham));
@@ -275,7 +279,7 @@ public class CrosFileDefinitions {
     static RegionDim regionDim(Row r) {
         RegionDim e = new RegionDim();
         e.setRegionCdNew(r.str("REGION_CD_NEW"));
-        e.setRegionKey(r.lng("REGION_KEY"));
+        e.setRegionKey(r.integer("REGION_KEY"));
         e.setRegionCd(r.str("REGION_CD"));
         e.setRegionShrtNm(r.str("REGION_SHRT_NM"));
         e.setRegionLngNm(r.str("REGION_LNG_NM"));
@@ -289,7 +293,7 @@ public class CrosFileDefinitions {
 
     static BranchDim branchDim(Row r) {
         BranchDim e = new BranchDim();
-        e.setBranchKey(r.lng("BRANCH_KEY"));
+        e.setBranchKey(r.integer("BRANCH_KEY"));
         e.setBranchCd(r.str("BRANCH_CD"));
         e.setBranchShrtNm(r.str("BRANCH_SHRT_NM"));
         e.setBranchName(r.str("BRANCH_NAME"));
@@ -297,8 +301,8 @@ public class CrosFileDefinitions {
         e.setBranchAddress2(r.str("BRANCH_ADDRESS2"));
         e.setJaboNonjabotabek(r.str("JABO_NONJABOTABEK"));
         e.setKcuCd(r.str("KCU_CD"));
-        e.setCityKey(r.lng("CITY_KEY"));
-        e.setRegionKey(r.lng("REGION_KEY"));
+        e.setCityKey(r.integer("CITY_KEY"));
+        e.setRegionKey(r.integer("REGION_KEY"));
         e.setLastUpdateDt(r.date("LAST_UPDATE_DT"));
         e.setBusinessLoadDt(r.date("BUSINESS_LOAD_DT"));
         e.setStrtEffDt(r.date("STRT_EFF_DT"));
@@ -312,7 +316,7 @@ public class CrosFileDefinitions {
         e.setCkkCd(r.str("CKK_CD"));
         e.setReferralCd(r.str("REFERRAL_CD"));
         e.setRuangPrioritasInd(r.str("RUANG_PRIORITAS_IND"));
-        e.setRegionKeyDkk(r.lng("REGION_KEY_DKK"));
+        e.setRegionKeyDkk(r.integer("REGION_KEY_DKK"));
         e.setTimezone(r.str("TIMEZONE"));
         e.setGeography(r.str("GEOGRAPHY"));
         e.setCentralKfkk(r.str("CENTRAL_KFKK"));

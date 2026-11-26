@@ -1,10 +1,12 @@
 package id.co.bca.crosbatch.batch;
 
 import id.co.bca.crosbatch.entity.ActiveEntity;
-import id.co.bca.crosbatch.entity.BaseCrosEntity;
 import id.co.bca.crosbatch.file.FileDefinition;
 import jakarta.persistence.EntityManager;
 import lombok.extern.slf4j.Slf4j;
+import org.hibernate.Session;
+import org.hibernate.SessionFactory;
+import org.hibernate.StatelessSession;
 import org.springframework.batch.core.ExitStatus;
 import org.springframework.batch.core.listener.StepExecutionListener;
 import org.springframework.batch.core.step.StepExecution;
@@ -12,17 +14,21 @@ import org.springframework.batch.infrastructure.item.Chunk;
 import org.springframework.batch.infrastructure.item.ItemWriter;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
- * Writer for tables with a composite key (MASTER_DEBITUR, MASTER_PINJAMAN, MASTER_KOMITMEN,
- * JAMINAN_DEBITUR). Key found in the table: the row is updated with the new values and period.
- * Key not found: a new row is inserted. Rows not in the file are deactivated later by
+ * Writer for UPSERT tables (MASTER_DEBITUR, MASTER_PINJAMAN, MASTER_KOMITMEN, JAMINAN_DEBITUR).
+ * Loads only {@code (id, is_active, <business keys>)} into memory before the step, then executes
+ * batched inserts and updates via Hibernate {@link StatelessSession} without pre-update selects
+ * or 1st-level cache overhead. Rows not seen in the file are deactivated later by
  * {@link FinalizeFileTasklet}.
  */
 @Slf4j
@@ -34,6 +40,8 @@ public class UpsertItemWriter<E extends ActiveEntity> implements ItemWriter<E>, 
 
     private final FileDefinition<E> definition;
     private final EntityManager em;
+    private final SessionFactory sessionFactory;
+    private final int batchSize;
     private final String entityName;
     private final UnseenActiveTracker unseenTracker;
 
@@ -43,79 +51,95 @@ public class UpsertItemWriter<E extends ActiveEntity> implements ItemWriter<E>, 
     private long updated;
     private long duplicates;
 
-    public UpsertItemWriter(FileDefinition<E> definition, EntityManager em, UnseenActiveTracker unseenTracker) {
+    public UpsertItemWriter(FileDefinition<E> definition, EntityManager em, SessionFactory sessionFactory,
+                            int batchSize, UnseenActiveTracker unseenTracker) {
         this.definition = definition;
         this.em = em;
+        this.sessionFactory = sessionFactory;
+        this.batchSize = batchSize;
         this.entityName = em.getMetamodel().entity(definition.entityClass()).getName();
         this.unseenTracker = unseenTracker;
     }
 
-    /** Loads composite key -> id of every row already in the table. */
+    /** Loads only composite key -> id (and active IDs) of every row already in the table. */
     @Override
     public void beforeStep(StepExecution stepExecution) {
         keyToId = new HashMap<>();
         seenInFile = new HashSet<>();
-        List<UUID> initialActiveIds = unseenTracker != null ? new ArrayList<>() : null;
+        List<UUID> initialActiveIds = new ArrayList<>();
         inserted = updated = duplicates = 0;
-        for (E e : em.createQuery("select e from " + entityName + " e", definition.entityClass()).getResultList()) {
-            List<Object> key = definition.businessKey().apply(e);
-            if (keyToId.putIfAbsent(key, e.getId()) != null) {
+
+        String selectKeyCols = definition.keyFields().stream()
+                .map(f -> "e." + f)
+                .collect(Collectors.joining(", "));
+        String jpql = "select e.id, e.active, " + selectKeyCols + " from " + entityName + " e";
+
+        for (Object[] row : em.createQuery(jpql, Object[].class).getResultList()) {
+            UUID id = (UUID) row[0];
+            Boolean active = (Boolean) row[1];
+            List<Object> key = Arrays.asList(Arrays.copyOfRange(row, 2, row.length));
+            if (keyToId.putIfAbsent(key, id) != null) {
                 log.warn("{}: duplicate key {} already in table, only the first row is updated", entityName, key);
             }
-            if (initialActiveIds != null && Boolean.TRUE.equals(e.getActive())) {
-                initialActiveIds.add(e.getId());
+            if (Boolean.TRUE.equals(active)) {
+                initialActiveIds.add(id);
             }
         }
-        if (unseenTracker != null) {
-            unseenTracker.reset(stepExecution.getJobExecutionId(), initialActiveIds);
-        }
+        unseenTracker.reset(stepExecution.getJobExecutionId(), initialActiveIds);
         log.info("{}: {} existing keys loaded for matching", entityName, keyToId.size());
     }
 
     @Override
     public void write(Chunk<? extends E> chunk) {
-        // Load the rows this chunk will update with one query, so merge() does not select one by one.
-        List<UUID> ids = new ArrayList<>();
-        for (E item : chunk) {
-            UUID id = keyToId.get(definition.businessKey().apply(item));
-            if (id != null) {
-                ids.add(id);
-            }
+        if (chunk.isEmpty()) {
+            return;
         }
-        if (!ids.isEmpty()) {
-            em.createQuery("select e from " + entityName + " e where e.id in :ids", definition.entityClass())
-                    .setParameter("ids", ids)
-                    .getResultList();
-        }
-
+        // Deduplicate within this chunk (last row wins) so duplicate keys don't collide on insert.
+        Map<List<Object>, E> deduped = new LinkedHashMap<>(chunk.size());
         for (E item : chunk) {
             List<Object> key = definition.businessKey().apply(item);
             if (!seenInFile.add(key)) {
                 duplicates++;
             }
+            deduped.put(key, item);
+        }
+
+        List<E> toInsert = new ArrayList<>();
+        List<List<Object>> insertedKeys = new ArrayList<>();
+        List<E> toUpdate = new ArrayList<>();
+
+        for (Map.Entry<List<Object>, E> entry : deduped.entrySet()) {
+            List<Object> key = entry.getKey();
+            E item = entry.getValue();
             UUID id = keyToId.get(key);
             if (id == null) {
-                em.persist(item);
-                keyToId.put(key, item.getId());
+                toInsert.add(item);
+                insertedKeys.add(key);
                 inserted++;
             } else {
-                E current = em.find(definition.entityClass(), id);
-                if (current == null) {
-                    throw new IllegalStateException(entityName + " row " + id + " disappeared during the load");
-                }
                 item.setId(id);
-                if (item instanceof BaseCrosEntity base && current instanceof BaseCrosEntity currentBase) {
-                    base.setCreatedAt(currentBase.getCreatedAt());
-                }
-                em.merge(item); // copies all values onto the managed row
-                if (unseenTracker != null) {
-                    unseenTracker.markSeen(id);
-                }
+                toUpdate.add(item);
+                unseenTracker.markSeen(id);
                 updated++;
             }
         }
-        em.flush();
-        em.clear();
+
+        Session session = em.unwrap(Session.class);
+        session.doWork(connection -> {
+            try (StatelessSession stateless = sessionFactory.openStatelessSession(connection)) {
+                stateless.setJdbcBatchSize(batchSize);
+                if (!toInsert.isEmpty()) {
+                    stateless.insertMultiple(toInsert);
+                }
+                if (!toUpdate.isEmpty()) {
+                    stateless.updateMultiple(toUpdate);
+                }
+            }
+        });
+
+        for (int i = 0; i < toInsert.size(); i++) {
+            keyToId.put(insertedKeys.get(i), toInsert.get(i).getId());
+        }
     }
 
     @Override

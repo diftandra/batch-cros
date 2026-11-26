@@ -1,0 +1,43 @@
+# Production profile:
+#   ./run-crosbatch.sh prod
+#   java -Xmx1g -jar crosbatch.jar --spring.profiles.active=prod
+#   java -Xmx1g -jar crosbatch.jar --spring.profiles.active=prod --spring.config.additional-location=file:/opt/crosbatch/application-prod.yml
+
+spring:
+  datasource:
+    url: ${CROSBATCH_DB_URL:jdbc:postgresql://prod-dbhost:5432/cros?reWriteBatchedInserts=true}
+    username: ${CROSBATCH_DB_USERNAME:cros}
+    password: ${CROSBATCH_DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: ${CROSBATCH_DB_POOL_SIZE:5}
+  jpa:
+    hibernate:
+      ddl-auto: ${CROSBATCH_DDL_AUTO:validate}
+    properties:
+      hibernate:
+        default_schema: ${CROSBATCH_DB_SCHEMA:public}
+  batch:
+    jdbc:
+      initialize-schema: ${CROSBATCH_BATCH_SCHEMA_INIT:always}
+
+crosbatch:
+  input-dir: ${CROSBATCH_INPUT_DIR:/data/cros/input}
+  backup-dir: ${CROSBATCH_BACKUP_DIR:/data/cros/backup}
+  batch-size: ${CROSBATCH_BATCH_SIZE:1000}
+
+springdoc:
+  api-docs:
+    enabled: ${CROSBATCH_SWAGGER_ENABLED:false}
+  swagger-ui:
+    enabled: ${CROSBATCH_SWAGGER_ENABLED:false}
+
+logging:
+  file:
+    name: ${CROSBATCH_LOG_FILE:/data/cros/logs/crosbatch.log}
+  logback:
+    rollingpolicy:
+      max-history: ${CROSBATCH_LOG_MAX_HISTORY:90}
+  level:
+    root: INFO
+    id.co.bca.crosbatch: INFO
+    org.hibernate.engine.jdbc.batch: WARN

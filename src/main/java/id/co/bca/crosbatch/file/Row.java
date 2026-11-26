@@ -5,6 +5,7 @@ import org.springframework.batch.infrastructure.item.file.transform.FieldSet;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Set;
 import java.util.function.Function;
 
 /**
@@ -15,26 +16,32 @@ import java.util.function.Function;
 public final class Row {
 
     private final FieldSet fieldSet;
+    private final Set<String> columnNames;
     private final int lineNumber;
     private final CrosDateParser dateParser;
 
-    Row(FieldSet fieldSet, int lineNumber, CrosDateParser dateParser) {
+    // Caches the parsed TGL_DATA date so CrosItemProcessor does not re-parse what the mapper parsed.
+    private boolean tglDataCached;
+    private LocalDate cachedTglData;
+
+    Row(FieldSet fieldSet, Set<String> columnNames, int lineNumber, CrosDateParser dateParser) {
         this.fieldSet = fieldSet;
+        this.columnNames = columnNames;
         this.lineNumber = lineNumber;
         this.dateParser = dateParser;
     }
 
     static Row blank(int lineNumber) {
-        return new Row(null, lineNumber, null);
+        return new Row(null, Set.of(), lineNumber, null);
     }
 
     public boolean isBlank() {
         return fieldSet == null;
     }
 
-    /** True when the file header has this column. */
+    /** True when the file header has this column (O(1) lookup). */
     public boolean has(String column) {
-        return java.util.Arrays.asList(fieldSet.getNames()).contains(column);
+        return columnNames.contains(column);
     }
 
     public int getLineNumber() {
@@ -44,11 +51,6 @@ public final class Row {
     public String str(String column) {
         String value = fieldSet.readString(column); // throws if the column is not in the header
         return value == null || value.isEmpty() ? null : value;
-    }
-
-    public Long lng(String column) {
-        String v = str(column);
-        return v == null ? null : parse(column, v, Long::valueOf);
     }
 
     public Integer integer(String column) {
@@ -62,6 +64,14 @@ public final class Row {
     }
 
     public LocalDate date(String column) {
+        if ("TGL_DATA".equals(column)) {
+            if (!tglDataCached) {
+                String v = str(column);
+                cachedTglData = v == null ? null : parse(column, v, dateParser::parse);
+                tglDataCached = true;
+            }
+            return cachedTglData;
+        }
         String v = str(column);
         return v == null ? null : parse(column, v, dateParser::parse);
     }

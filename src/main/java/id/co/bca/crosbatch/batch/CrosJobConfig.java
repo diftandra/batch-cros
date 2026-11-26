@@ -1,7 +1,6 @@
 package id.co.bca.crosbatch.batch;
 
 import id.co.bca.crosbatch.config.CrosBatchProperties;
-import id.co.bca.crosbatch.entity.ActiveCrosEntity;
 import id.co.bca.crosbatch.entity.ActiveEntity;
 import id.co.bca.crosbatch.entity.CrosEntity;
 import id.co.bca.crosbatch.file.CrosFileDefinitions;
@@ -10,6 +9,7 @@ import id.co.bca.crosbatch.file.Row;
 import id.co.bca.crosbatch.service.FileBackupService;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
+import org.hibernate.SessionFactory;
 import org.springframework.batch.core.ExitStatus;
 import org.springframework.batch.core.job.Job;
 import org.springframework.batch.core.job.builder.FlowBuilder;
@@ -21,7 +21,6 @@ import org.springframework.batch.core.repository.JobRepository;
 import org.springframework.batch.core.step.Step;
 import org.springframework.batch.core.step.builder.StepBuilder;
 import org.springframework.batch.infrastructure.item.ItemWriter;
-import org.springframework.batch.infrastructure.item.database.JpaItemWriter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -34,14 +33,10 @@ import java.util.List;
  * <pre>
  * &lt;TYPE&gt;.prepare --SKIPPED--> (next file)
  *        |COMPLETED
- * &lt;TYPE&gt;.load      chunk step: FlatFileItemReader -> CrosItemProcessor -> JPA writer
+ * &lt;TYPE&gt;.load      chunk step: FlatFileItemReader -> CrosItemProcessor -> StatelessSession writer
  * &lt;TYPE&gt;.finalize  empty-file check, is_active = false for keys not in the file (UPSERT)
  * &lt;TYPE&gt;.backup    move file to backup
  * </pre>
- *
- * Any failure stops the job (status FAILED). Every step is idempotent and allowed to run again,
- * so the next run (new job instance or restart) re-processes every file still in the input
- * folder from the first line, and skips files already moved to backup.
  */
 @Configuration
 public class CrosJobConfig {
@@ -50,7 +45,7 @@ public class CrosJobConfig {
 
     private final JobRepository jobRepository;
     private final PlatformTransactionManager transactionManager;
-    private final EntityManagerFactory entityManagerFactory;
+    private final SessionFactory sessionFactory;
     private final EntityManager entityManager;
     private final CrosBatchProperties props;
     private final CrosFileDefinitions definitions;
@@ -63,7 +58,7 @@ public class CrosJobConfig {
                          FileBackupService backupService) {
         this.jobRepository = jobRepository;
         this.transactionManager = transactionManager;
-        this.entityManagerFactory = entityManagerFactory;
+        this.sessionFactory = entityManagerFactory.unwrap(SessionFactory.class);
         this.entityManager = entityManager;
         this.props = props;
         this.definitions = definitions;
@@ -95,7 +90,6 @@ public class CrosJobConfig {
                                                  FileDefinition<E> definition) {
         String name = fileConfig.getType().name();
         UnseenActiveTracker unseenTracker = definition.mode() == FileDefinition.LoadMode.UPSERT
-                && !ActiveCrosEntity.class.isAssignableFrom(definition.entityClass())
                 ? new UnseenActiveTracker()
                 : null;
 
@@ -144,11 +138,9 @@ public class CrosJobConfig {
     private <E extends CrosEntity> ItemWriter<E> writer(FileDefinition<E> definition,
                                                         UnseenActiveTracker unseenTracker) {
         if (definition.mode() == FileDefinition.LoadMode.UPSERT) {
-            return new UpsertItemWriter((FileDefinition<? extends ActiveEntity>) definition, entityManager,
-                    unseenTracker);
+            return new UpsertItemWriter((FileDefinition<? extends ActiveEntity>) definition,
+                    entityManager, sessionFactory, props.getBatchSize(), unseenTracker);
         }
-        JpaItemWriter<E> writer = new JpaItemWriter<>(entityManagerFactory);
-        writer.setUsePersist(true); // new rows only; persist avoids a select per row
-        return writer;
+        return new StatelessInsertItemWriter<>(entityManager, sessionFactory, props.getBatchSize());
     }
 }

@@ -5,6 +5,7 @@ import org.springframework.batch.infrastructure.item.file.LineMapper;
 import org.springframework.batch.infrastructure.item.file.transform.DelimitedLineTokenizer;
 
 import java.util.Arrays;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
@@ -17,6 +18,7 @@ public class CrosLineMapper implements LineMapper<Row>, LineCallbackHandler {
     private final String delimiter;
     private final DelimitedLineTokenizer tokenizer;
     private final CrosDateParser dateParser;
+    private Set<String> columnNames = Set.of();
 
     public CrosLineMapper(String delimiter, CrosDateParser dateParser) {
         this.delimiter = delimiter;
@@ -34,6 +36,7 @@ public class CrosLineMapper implements LineMapper<Row>, LineCallbackHandler {
                 .map(n -> n.replace("\uFEFF", "").strip().toUpperCase())
                 .toArray(String[]::new);
         tokenizer.setNames(names);
+        columnNames = Set.of(names);
     }
 
     @Override
@@ -44,6 +47,6 @@ public class CrosLineMapper implements LineMapper<Row>, LineCallbackHandler {
         if (!tokenizer.hasNames()) {
             throw new IllegalStateException("file has no header line");
         }
-        return new Row(tokenizer.tokenize(line), lineNumber, dateParser);
+        return new Row(tokenizer.tokenize(line), columnNames, lineNumber, dateParser);
     }
 }

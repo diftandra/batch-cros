@@ -1,16 +1,15 @@
 package id.co.bca.crosbatch.batch;
 
 import id.co.bca.crosbatch.config.CrosBatchProperties;
-import id.co.bca.crosbatch.entity.BaseCrosEntity;
 import id.co.bca.crosbatch.entity.TglDataEntity;
 import id.co.bca.crosbatch.file.FileDefinition;
 import id.co.bca.crosbatch.service.FileBackupService;
 import jakarta.persistence.EntityManager;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.batch.core.ExitStatus;
+import org.springframework.batch.core.scope.context.ChunkContext;
 import org.springframework.batch.core.step.StepContribution;
 import org.springframework.batch.core.step.StepExecution;
-import org.springframework.batch.core.scope.context.ChunkContext;
 import org.springframework.batch.core.step.tasklet.Tasklet;
 import org.springframework.batch.infrastructure.repeat.RepeatStatus;
 
@@ -23,7 +22,7 @@ import java.util.Optional;
  * <ul>
  *   <li>File not in input but in backup: an earlier run loaded it -> exit status {@value #SKIPPED}.</li>
  *   <li>File in neither place: fail the job.</li>
- *   <li>SNAPSHOT files: delete the rows of this period left by an earlier run.</li>
+ *   <li>SNAPSHOT files: delete previous rows for this period (by {@code tgl_data} month) or full table.</li>
  * </ul>
  */
 @Slf4j
@@ -68,11 +67,7 @@ public class PrepareFileTasklet implements Tasklet {
         if (definition.mode() == FileDefinition.LoadMode.SNAPSHOT) {
             String entity = em.getMetamodel().entity(definition.entityClass()).getName();
             int deleted;
-            if (BaseCrosEntity.class.isAssignableFrom(definition.entityClass())) {
-                deleted = em.createQuery("delete from " + entity + " e where e.periode = :periode")
-                        .setParameter("periode", locator.periode(period))
-                        .executeUpdate();
-            } else if (TglDataEntity.class.isAssignableFrom(definition.entityClass())) {
+            if (TglDataEntity.class.isAssignableFrom(definition.entityClass())) {
                 LocalDate start = locator.periode(period);
                 deleted = em.createQuery("delete from " + entity + " e where e.tglData >= :start and e.tglData < :end")
                         .setParameter("start", start)

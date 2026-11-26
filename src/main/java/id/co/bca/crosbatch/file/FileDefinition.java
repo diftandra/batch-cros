@@ -11,13 +11,16 @@ import java.util.function.Function;
  *
  * @param entityClass  target JPA entity
  * @param mapper       converts a file row into a new entity
- * @param businessKey  composite key for {@link LoadMode#UPSERT}; {@code null} for {@link LoadMode#SNAPSHOT}
+ * @param mode         UPSERT or SNAPSHOT
+ * @param businessKey  composite key extractor for {@link LoadMode#UPSERT}; {@code null} for {@link LoadMode#SNAPSHOT}
+ * @param keyFields    JPQL field names matching {@code businessKey} order for lightweight key-only preload
  */
 public record FileDefinition<E extends CrosEntity>(
         Class<E> entityClass,
         Function<Row, E> mapper,
         LoadMode mode,
-        Function<E, List<Object>> businessKey) {
+        Function<E, List<Object>> businessKey,
+        List<String> keyFields) {
 
     public enum LoadMode {
         /**
@@ -25,16 +28,17 @@ public record FileDefinition<E extends CrosEntity>(
          * not in the current file are set to is_active = false.
          */
         UPSERT,
-        /** Keep one full copy per period: delete the period's rows, then insert the file. */
+        /** Replace rows of the current period (or full snapshot), then insert the file. */
         SNAPSHOT
     }
 
     public static <E extends ActiveEntity> FileDefinition<E> upsert(
-            Class<E> entityClass, Function<Row, E> mapper, Function<E, List<Object>> businessKey) {
-        return new FileDefinition<>(entityClass, mapper, LoadMode.UPSERT, businessKey);
+            Class<E> entityClass, Function<Row, E> mapper,
+            Function<E, List<Object>> businessKey, List<String> keyFields) {
+        return new FileDefinition<>(entityClass, mapper, LoadMode.UPSERT, businessKey, keyFields);
     }
 
     public static <E extends CrosEntity> FileDefinition<E> snapshot(Class<E> entityClass, Function<Row, E> mapper) {
-        return new FileDefinition<>(entityClass, mapper, LoadMode.SNAPSHOT, null);
+        return new FileDefinition<>(entityClass, mapper, LoadMode.SNAPSHOT, null, List.of());
     }
 }
